@@ -1,0 +1,1 @@
+A Convolutional Neural Network (CNN) implementation built from scratch in Python and NumPy. This project includes custom forward and backward passes for the Conv2D, ReLU, Max Pool, and Linear layers, demonstrating a fundamental understanding of deep learning primitives.
