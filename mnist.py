@@ -1,10 +1,5 @@
 import os
 # Set environment variables for common thread-related libraries
-os.environ['OMP_NUM_THREADS'] = '1'
-os.environ['OPENBLAS_NUM_THREADS'] = '1'
-os.environ['MKL_NUM_THREADS'] = '1'
-os.environ['VECLIB_MAXIMUM_THREADS'] = '1'
-os.environ['NUMEXPR_NUM_THREADS'] = '1'
 
 import numpy as np
 import cnn
@@ -53,7 +48,7 @@ def get_minibatch(x, y, batch_size):
 x_train, y_train, x_test, y_test = load_data()
 
 # Hyperparameters
-batch_size = 64
+batch_size = 200
 learning_rate = 0.1 # Slightly higher for real data
 epochs = 3 
 
@@ -121,3 +116,12 @@ for epoch in range(epochs):
     print(f"Epoch {epoch+1}/{epochs} | Loss: {avg_loss:.4f} | Accuracy: {acc*100:.2f}%")
 
 print("Training Complete!")
+
+
+
+
+# ... end of training loop ...
+
+print("Saving model to mnist_model.npz...")
+np.savez("mnist_model.npz", W1=W1, b1=b1, W2=W2, b2=b2)
+print("Model saved!")

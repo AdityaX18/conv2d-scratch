@@ -34,9 +34,7 @@ def conv2d_forward(x, w, b, stride, pad):
     return out, cache
 
 def conv2d_backward(dout, cache):
-    """
-    Backward pass for a convolutional layer.
-    """
+
     x, w, b, stride, pad = cache
     N, C, H, W = x.shape
     F, C, HH, WW = w.shape
@@ -58,45 +56,32 @@ def conv2d_backward(dout, cache):
                     
                     dout_pixel = dout[n, f, i, j]
                     
-                    # Gradient for Weights (Input * Error)
+                 
                     dw[f] += x_pad[n, :, vert_start:vert_end, horiz_start:horiz_end] * dout_pixel
                     
-                    # Gradient for Input (Weight * Error)
+                
                     dx_pad[n, :, vert_start:vert_end, horiz_start:horiz_end] += w[f] * dout_pixel
     
-    # Remove padding
+
     dx = dx_pad[:, :, pad:pad+H, pad:pad+W]
     return dx, dw, db
 
-# ================================================================
-# 2. RELU LAYER (The Activation)
-# ================================================================
+
 
 def relu_forward(x):
-    """
-    Computes the forward pass for a layer of rectified linear units (ReLUs).
-    Input: Any shape
-    Output: Same shape, but all negatives are 0.
-    """
+  
     out = np.maximum(0, x)
     cache = x
     return out, cache
 
 def relu_backward(dout, cache):
-    """
-    Computes the backward pass for a layer of ReLUs.
-    Input: dout (Upstream derivative)
-    Output: dx (Gradient with respect to x)
-    """
+   
     x = cache
     dx = dout.copy()
-    # If the original input was <= 0, the gradient is killed (0).
+    
     dx[x <= 0] = 0
     return dx
 
-# ================================================================
-# 3. MAX POOL LAYER (The Downsampler)
-# ================================================================
 
 def max_pool_forward(x, pool_height, pool_width, stride):
     N, C, H, W = x.shape
@@ -136,97 +121,67 @@ def max_pool_backward(dout, cache):
                     horiz_start = j * stride
                     horiz_end = horiz_start + pool_width
                     
-                    # Re-grab input to find the max index
+                   
                     x_slice = x[n, c, vert_start:vert_end, horiz_start:horiz_end]
-                    
-                    # Create Mask (True at max pos, False elsewhere)
+         
                     mask = (x_slice == np.max(x_slice))
                     
-                    # Route gradient ONLY to the max position
                     dx[n, c, vert_start:vert_end, horiz_start:horiz_end] += mask * dout[n, c, i, j]
                     
     return dx
 
-# ================================================================
-# 4. FLATTEN LAYER (The Bridge)
-# ================================================================
 
 def flatten_forward(x):
     """
     Reshapes input (N, C, H, W) into (N, D) so it can go into a Linear Layer.
     """
     N = x.shape[0]
-    # -1 tells NumPy: "Figure out the rest of the size automatically"
-    # It multiplies C*H*W to get the total features per image.
+
     out = x.reshape(N, -1) 
-    cache = x.shape # Save original shape to restore it later
+    cache = x.shape 
     return out, cache
 
 def flatten_backward(dout, cache):
-    """
-    Reshapes the gradient (N, D) back into (N, C, H, W).
-    """
+    
     x_shape = cache
     return dout.reshape(x_shape)
 
-# ================================================================
-# 5. LINEAR LAYER (The Classifier)
-# ================================================================
 
 def linear_forward(x, w, b):
-    """
-    Computes the forward pass for an affine (fully-connected) layer.
-    Input: x (N, D) flattened data
-           w (D, M) weights (D features -> M classes)
-           b (M,) bias
-    """
+  
     out = x.dot(w) + b
     cache = (x, w, b)
     return out, cache
 
 def linear_backward(dout, cache):
-    """
-    Computes the backward pass for an affine layer.
-    """
+   
     x, w, b = cache
     
-    # Gradient of Input (dx = dout * w.T)
+  
     dx = dout.dot(w.T)
     
-    # Gradient of Weights (dw = x.T * dout)
+    
     dw = x.T.dot(dout)
     
-    # Gradient of Bias (Sum of dout)
+
     db = np.sum(dout, axis=0)
     
     return dx, dw, db
 
-# ================================================================
-# 6. SOFTMAX LOSS (The Judge)
-# ================================================================
 
 def softmax_loss(x, y):
-    """
-    Computes the loss and gradient for softmax classification.
-    Inputs:
-    - x: Input data, of shape (N, C) where x[i, j] is the score for the jth class for the ith input.
-    - y: Vector of labels, of shape (N,) where y[i] is the label for x[i] and 0 <= y[i] < C
-    
-    Returns:
-    - loss: Scalar giving the loss
-    - dx: Gradient of the loss with respect to x
-    """
-    # 1. Stability trick (subtract max score) to prevent explosion
+   
+  
     shifted_logits = x - np.max(x, axis=1, keepdims=True)
     Z = np.sum(np.exp(shifted_logits), axis=1, keepdims=True)
     log_probs = shifted_logits - np.log(Z)
     probs = np.exp(log_probs)
     
-    # 2. Calculate Loss (Negative Log Likelihood)
+   
     N = x.shape[0]
     loss = -np.sum(log_probs[np.arange(N), y]) / N
     
-    # 3. Calculate Gradient (Softmax Gradient is simply: Probabilities - 1 at correct class)
+   
     dx = probs.copy()
     dx[np.arange(N), y] -= 1
     dx /= N
